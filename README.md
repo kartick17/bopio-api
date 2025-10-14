@@ -1,3 +1,311 @@
+# Bopio E-commerce API
+
+A robust NestJS-based e-commerce API with MongoDB and JWT authentication.
+
+## Features
+
+- 🔐 JWT Authentication
+- 👤 User Registration & Login
+- 🔒 Password Encryption with bcryptjs
+- 👥 Role-based Access Control (Customer/Admin)
+- 📱 Phone & Email Validation
+- 🛡️ Request Validation
+- 🐳 Docker Support
+- 🗄️ MongoDB with Mongoose
+
+## Tech Stack
+
+- **Framework:** NestJS
+- **Database:** MongoDB
+- **Authentication:** JWT + Passport
+- **Validation:** class-validator, class-transformer
+- **Password Hashing:** bcryptjs
+- **Container:** Docker
+
+## Getting Started
+
+### 1. Clone and Setup
+
+```bash
+git clone <repository-url>
+cd bopio-api
+```
+
+### 2. Environment Variables
+
+The `.env` file is already configured with:
+
+```env
+NODE_ENV=development
+MONGO_URI=mongodb://root:password@mongo:27017/bopio?authSource=admin
+PORT=3000
+
+# JWT Configuration
+JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
+JWT_EXPIRES_IN=7d
+
+# API Configuration
+API_PREFIX=api/v1
+```
+
+### 3. Run with Docker
+
+```bash
+docker-compose up --build
+```
+
+The API will be available at: `http://localhost:3000`
+
+## API Endpoints
+
+### Authentication Endpoints
+
+#### Register User
+```http
+POST /api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "customer@example.com",
+  "password": "Password123!",
+  "firstName": "John",
+  "lastName": "Doe",
+  "phone": "+919876543210",
+  "role": "customer"
+}
+```
+
+**Response:**
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "64a1b2c3d4e5f6789abcdef0",
+    "email": "customer@example.com",
+    "firstName": "John",
+    "lastName": "Doe",
+    "phone": "+919876543210",
+    "role": "customer",
+    "isActive": true,
+    "createdAt": "2024-01-01T10:00:00.000Z",
+    "updatedAt": "2024-01-01T10:00:00.000Z"
+  }
+}
+```
+
+#### Login User
+```http
+POST /api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "customer@example.com",
+  "password": "Password123!"
+}
+```
+
+#### Get User Profile
+```http
+GET /api/v1/auth/profile
+Authorization: Bearer <jwt-token>
+```
+
+#### Refresh Token
+```http
+POST /api/v1/auth/refresh
+Authorization: Bearer <jwt-token>
+```
+
+### Protected Endpoints
+
+#### Admin Only
+```http
+GET /api/v1/auth/admin
+Authorization: Bearer <admin-jwt-token>
+```
+
+#### Customer Only
+```http
+GET /api/v1/auth/customer
+Authorization: Bearer <customer-jwt-token>
+```
+
+#### Any Authenticated User
+```http
+GET /api/v1/auth/protected
+Authorization: Bearer <jwt-token>
+```
+
+## User Roles
+
+- **Customer:** Regular e-commerce user
+- **Admin:** Administrative access
+
+## Validation Rules
+
+### Password Requirements
+- Minimum 8 characters
+- At least one uppercase letter
+- At least one lowercase letter
+- At least one number
+- At least one special character (@$!%*?&)
+
+### Phone Number
+- Must be a valid Indian phone number format
+
+### Email
+- Must be a valid email address
+- Automatically converted to lowercase
+
+## Database Schema
+
+### User Collection
+```javascript
+{
+  _id: ObjectId,
+  email: String (unique, lowercase),
+  password: String (hashed),
+  firstName: String,
+  lastName: String,
+  phone: String (unique),
+  role: String (customer|admin),
+  isActive: Boolean (default: true),
+  createdAt: Date,
+  updatedAt: Date
+}
+```
+
+## Error Responses
+
+### Validation Error (400)
+```json
+{
+  "statusCode": 400,
+  "message": [
+    "Password must contain at least one uppercase letter, one lowercase letter, one number and one special character"
+  ],
+  "error": "Bad Request"
+}
+```
+
+### Unauthorized (401)
+```json
+{
+  "statusCode": 401,
+  "message": "Invalid email or password",
+  "error": "Unauthorized"
+}
+```
+
+### Conflict (409)
+```json
+{
+  "statusCode": 409,
+  "message": "User with this email already exists",
+  "error": "Conflict"
+}
+```
+
+## Security Features
+
+- ✅ Password hashing with bcryptjs (12 rounds)
+- ✅ JWT token expiration
+- ✅ Input validation and sanitization
+- ✅ CORS configuration
+- ✅ Role-based access control
+- ✅ User account status checking
+
+## Development
+
+### Local Development (without Docker)
+
+1. Install dependencies:
+```bash
+npm install
+```
+
+2. Start MongoDB locally and update MONGO_URI in .env
+
+3. Run the application:
+```bash
+npm run start:dev
+```
+
+### Project Structure
+```
+src/
+├── auth/
+│   ├── decorators/
+│   │   ├── current-user.decorator.ts
+│   │   └── roles.decorator.ts
+│   ├── dto/
+│   │   ├── auth-response.dto.ts
+│   │   ├── login.dto.ts
+│   │   └── register.dto.ts
+│   ├── guards/
+│   │   ├── jwt-auth.guard.ts
+│   │   └── roles.guard.ts
+│   ├── strategies/
+│   │   └── jwt.strategy.ts
+│   ├── auth.controller.ts
+│   ├── auth.module.ts
+│   └── auth.service.ts
+├── common/
+│   └── services/
+│       └── hash.service.ts
+├── users/
+│   ├── schemas/
+│   │   └── user.schema.ts
+│   ├── users.module.ts
+│   └── users.service.ts
+├── app.module.ts
+└── main.ts
+```
+
+## Testing API with curl
+
+### Register a new customer:
+```bash
+curl -X POST http://localhost:3000/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "test@example.com",
+    "password": "Password123!",
+    "firstName": "Test",
+    "lastName": "User",
+    "phone": "+919876543210"
+  }'
+```
+
+### Login:
+```bash
+curl -X POST http://localhost:3000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "test@example.com",
+    "password": "Password123!"
+  }'
+```
+
+### Access protected endpoint:
+```bash
+curl -X GET http://localhost:3000/api/v1/auth/profile \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN"
+```
+
+## Next Steps
+
+This authentication system provides a solid foundation for an e-commerce application. You can now:
+
+1. Add product management endpoints
+2. Implement order management
+3. Add shopping cart functionality
+4. Implement payment processing
+5. Add user address management
+6. Create admin dashboard endpoints
+
+The authentication system is production-ready and follows NestJS best practices with proper error handling, validation, and security measures.
+
 <p align="center">
   <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
 </p>
