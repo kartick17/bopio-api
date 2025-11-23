@@ -12,7 +12,7 @@ export class HashService {
    */
   async hashPassword(password: string): Promise<string> {
     const salt = await bcrypt.genSalt(this.saltRounds)
-    const hash = (await bcrypt.hash(password, salt)) as string
+    const hash = await bcrypt.hash(password, salt)
     return hash
   }
 
@@ -26,10 +26,7 @@ export class HashService {
     password: string,
     hashedPassword: string,
   ): Promise<boolean> {
-    const isPasswordValid = (await bcrypt.compare(
-      password,
-      hashedPassword,
-    )) as boolean
+    const isPasswordValid = await bcrypt.compare(password, hashedPassword)
     return isPasswordValid
   }
 }

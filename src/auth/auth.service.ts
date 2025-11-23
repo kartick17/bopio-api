@@ -2,14 +2,14 @@ import {
   Injectable,
   UnauthorizedException,
   BadRequestException,
-} from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { ConfigService } from '@nestjs/config';
-import { UsersService } from '../users/users.service';
-import { RegisterDto } from './dto/register.dto';
-import { LoginDto } from './dto/login.dto';
-import { AuthResponseDto } from './dto/auth-response.dto';
-import { UserDocument, UserRole } from '../users/schemas/user.schema';
+} from '@nestjs/common'
+import { JwtService } from '@nestjs/jwt'
+import { LoginDto } from './dto/login.dto'
+import { ConfigService } from '@nestjs/config'
+import { RegisterDto } from './dto/register.dto'
+import { UsersService } from '../users/users.service'
+import { AuthResponseDto } from './dto/auth-response.dto'
+import { UserDocument, UserRole } from '../users/schemas/user.schema'
 
 @Injectable()
 export class AuthService {
@@ -28,26 +28,28 @@ export class AuthService {
     try {
       // Prevent admin role creation through public registration
       if (registerDto.role === UserRole.ADMIN) {
-        throw new BadRequestException('Admin accounts cannot be created through public registration');
+        throw new BadRequestException(
+          'Admin accounts cannot be created through public registration',
+        )
       }
-      
+
       // Ensure role is always customer for public registration
       const userDto = {
         ...registerDto,
         role: UserRole.CUSTOMER,
-      };
-      
+      }
+
       // Create user
-      const user = await this.usersService.create(userDto);
-      
+      const user = await this.usersService.create(userDto)
+
       // Generate JWT token
       const payload = {
         sub: (user as any)._id.toString(),
         email: user.email,
         role: user.role,
-      };
-      
-      const access_token = await this.jwtService.signAsync(payload);
+      }
+
+      const access_token = await this.jwtService.signAsync(payload)
 
       return {
         access_token,
@@ -62,14 +64,14 @@ export class AuthService {
           createdAt: user.createdAt,
           updatedAt: user.updatedAt,
         },
-      };
-    } catch (error) {
+      }
+    } catch (error: any) {
       if (error.code === 11000) {
         // MongoDB duplicate key error
-        const field = Object.keys(error.keyValue)[0];
-        throw new BadRequestException(`${field} already exists`);
+        const field = Object.keys(error.keyValue)[0]
+        throw new BadRequestException(`${field} already exists`)
       }
-      throw error;
+      throw error
     }
   }
 
@@ -80,10 +82,13 @@ export class AuthService {
    */
   async login(loginDto: LoginDto): Promise<AuthResponseDto> {
     // Validate user credentials
-    const user = await this.usersService.validateUser(loginDto.email, loginDto.password);
-    
+    const user = await this.usersService.validateUser(
+      loginDto.email,
+      loginDto.password,
+    )
+
     if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException('Invalid email or password')
     }
 
     // Generate JWT token
@@ -91,9 +96,9 @@ export class AuthService {
       sub: (user as any)._id.toString(),
       email: user.email,
       role: user.role,
-    };
-    
-    const access_token = await this.jwtService.signAsync(payload);
+    }
+
+    const access_token = await this.jwtService.signAsync(payload)
 
     return {
       access_token,
@@ -108,7 +113,7 @@ export class AuthService {
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
       },
-    };
+    }
   }
 
   /**
@@ -118,11 +123,11 @@ export class AuthService {
    */
   async validateToken(token: string) {
     try {
-      const payload = await this.jwtService.verifyAsync(token);
-      const user = await this.usersService.findById(payload.sub);
-      
+      const payload = await this.jwtService.verifyAsync(token)
+      const user = await this.usersService.findById(payload.sub)
+
       if (!user || !user.isActive) {
-        throw new UnauthorizedException('Invalid token or user inactive');
+        throw new UnauthorizedException('Invalid token or user inactive')
       }
 
       return {
@@ -133,9 +138,10 @@ export class AuthService {
         phone: user.phone,
         role: user.role,
         isActive: user.isActive,
-      };
-    } catch (error) {
-      throw new UnauthorizedException('Invalid token');
+      }
+    } catch (err) {
+      console.log('err', err)
+      throw new UnauthorizedException('Invalid token')
     }
   }
 
@@ -144,11 +150,11 @@ export class AuthService {
    * @param user - Current authenticated user
    * @returns User profile data
    */
-  async getProfile(user: any) {
-    const userData = await this.usersService.findById(user.id);
-    
+  async getProfile(user: UserDocument) {
+    const userData = await this.usersService.findById(user.id)
+
     if (!userData) {
-      throw new UnauthorizedException('User not found');
+      throw new UnauthorizedException('User not found')
     }
 
     return {
@@ -161,7 +167,7 @@ export class AuthService {
       isActive: userData.isActive,
       createdAt: userData.createdAt,
       updatedAt: userData.updatedAt,
-    };
+    }
   }
 
   /**
@@ -174,10 +180,10 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
-    };
-    
-    const access_token = await this.jwtService.signAsync(payload);
-    
-    return { access_token };
+    }
+
+    const access_token = await this.jwtService.signAsync(payload)
+
+    return { access_token }
   }
 }

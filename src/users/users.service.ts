@@ -3,12 +3,12 @@ import {
   ConflictException,
   NotFoundException,
   BadRequestException,
-} from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { User, UserDocument } from './schemas/user.schema';
-import { HashService } from '../common/services/hash.service';
-import { RegisterDto } from '../auth/dto/register.dto';
+} from '@nestjs/common'
+import { InjectModel } from '@nestjs/mongoose'
+import { Model } from 'mongoose'
+import { User, UserDocument } from './schemas/user.schema'
+import { HashService } from '../common/services/hash.service'
+import { RegisterDto } from '../auth/dto/register.dto'
 
 @Injectable()
 export class UsersService {
@@ -26,31 +26,33 @@ export class UsersService {
     // Check if user with email already exists
     const existingUserByEmail = await this.userModel.findOne({
       email: registerDto.email,
-    });
+    })
 
     if (existingUserByEmail) {
-      throw new ConflictException('User with this email already exists');
+      throw new ConflictException('User with this email already exists')
     }
 
     // Check if user with phone already exists
     const existingUserByPhone = await this.userModel.findOne({
       phone: registerDto.phone,
-    });
+    })
 
     if (existingUserByPhone) {
-      throw new ConflictException('User with this phone number already exists');
+      throw new ConflictException('User with this phone number already exists')
     }
 
     // Hash the password
-    const hashedPassword = await this.hashService.hashPassword(registerDto.password);
+    const hashedPassword = await this.hashService.hashPassword(
+      registerDto.password,
+    )
 
     // Create user
     const user = new this.userModel({
       ...registerDto,
       password: hashedPassword,
-    });
+    })
 
-    return user.save();
+    return user.save()
   }
 
   /**
@@ -59,7 +61,7 @@ export class UsersService {
    * @returns User document or null
    */
   async findByEmail(email: string): Promise<UserDocument | null> {
-    return this.userModel.findOne({ email: email.toLowerCase() });
+    return this.userModel.findOne({ email: email.toLowerCase() })
   }
 
   /**
@@ -69,10 +71,10 @@ export class UsersService {
    */
   async findById(id: string): Promise<UserDocument | null> {
     if (!id.match(/^[0-9a-fA-F]{24}$/)) {
-      throw new BadRequestException('Invalid user ID format');
+      throw new BadRequestException('Invalid user ID format')
     }
-    
-    return this.userModel.findById(id);
+
+    return this.userModel.findById(id)
   }
 
   /**
@@ -81,7 +83,7 @@ export class UsersService {
    * @returns User document or null
    */
   async findByPhone(phone: string): Promise<UserDocument | null> {
-    return this.userModel.findOne({ phone });
+    return this.userModel.findOne({ phone })
   }
 
   /**
@@ -91,8 +93,8 @@ export class UsersService {
    * @returns Paginated users list
    */
   async findAll(page: number = 1, limit: number = 10) {
-    const skip = (page - 1) * limit;
-    
+    const skip = (page - 1) * limit
+
     const [users, total] = await Promise.all([
       this.userModel
         .find()
@@ -101,7 +103,7 @@ export class UsersService {
         .limit(limit)
         .sort({ createdAt: -1 }),
       this.userModel.countDocuments(),
-    ]);
+    ])
 
     return {
       users,
@@ -111,7 +113,7 @@ export class UsersService {
         limit,
         totalPages: Math.ceil(total / limit),
       },
-    };
+    }
   }
 
   /**
@@ -120,18 +122,21 @@ export class UsersService {
    * @param isActive - Active status
    * @returns Updated user
    */
-  async updateActiveStatus(id: string, isActive: boolean): Promise<UserDocument> {
+  async updateActiveStatus(
+    id: string,
+    isActive: boolean,
+  ): Promise<UserDocument> {
     const user = await this.userModel.findByIdAndUpdate(
       id,
       { isActive },
       { new: true, runValidators: true },
-    );
+    )
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException('User not found')
     }
 
-    return user;
+    return user
   }
 
   /**
@@ -140,7 +145,7 @@ export class UsersService {
    * @returns Deleted user
    */
   async remove(id: string): Promise<UserDocument> {
-    return this.updateActiveStatus(id, false);
+    return this.updateActiveStatus(id, false)
   }
 
   /**
@@ -149,19 +154,25 @@ export class UsersService {
    * @param password - Plain text password
    * @returns User document if valid, null otherwise
    */
-  async validateUser(email: string, password: string): Promise<UserDocument | null> {
-    const user = await this.findByEmail(email);
-    
+  async validateUser(
+    email: string,
+    password: string,
+  ): Promise<UserDocument | null> {
+    const user = await this.findByEmail(email)
+
     if (!user || !user.isActive) {
-      return null;
+      throw new NotFoundException('User not found with this email!')
     }
 
-    const isPasswordValid = await this.hashService.comparePassword(password, user.password);
-    
+    const isPasswordValid = await this.hashService.comparePassword(
+      password,
+      user.password,
+    )
+
     if (!isPasswordValid) {
-      return null;
+      return null
     }
 
-    return user;
+    return user
   }
 }
